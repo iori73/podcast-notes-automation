@@ -36,3 +36,9 @@
 - #2（iOSリモートの自動起動修正）はクローズ。iOSリモートアプリ開発は 2026-09-05 から停止中で、再開時は worktree-ios-remote-app を現 main にリベースして作り直す。
 - `_find_local_audio`（ローカル音声の検索）は #4 に続き #7 でさらに厳格化済み: 英単語は4文字以上でストップワード除外、2つ以上の別々のキーワード一致（または番組名/タイトル一致）かつスコア8以上でないと採用しない。`tests/` はほぼ空なので、回帰テストはまだ無い。
 - GitHubのブランチは main と iOS 関連2本（worktree-ios-app-freeze-fix / worktree-ios-remote-app、再開用に保存）のみ。マージ後のブランチ自動削除は ON。
+
+## 英語音声フィード（2026-12-08 追加, PR #14）
+- `english_audio.py`: Your Episodes の日本語回 → 英訳 → Kokoro → R2 の非公開フィード。手順は docs/ENGLISH_AUDIO.md。
+- Spotify Web API はこのアプリでは 403（アプリ所有者の Premium が必要）。一覧は Playwright の専用プロフィールで読む。
+- fukabori.fm #143 で通し確認済み（ローカルのフィードまで）。未確認: ログイン後の一覧の読み取り、R2 へのアップロード、iPhone での購読。
+- Whisper が行頭に付ける偽の話者名（例: 大平）は、番組ノートや発言に根拠がなければ捨てる。
