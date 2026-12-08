@@ -188,11 +188,13 @@ class UnifiedProcessor:
 
     _gemini_call_times: List[float] = []  # class-level shared rate-limit window (set on UnifiedProcessor)
 
-    def _llm_generate(self, prompt: str, temperature: float = 0.7) -> Optional[str]:
+    def _llm_generate(
+        self, prompt: str, temperature: float = 0.7, max_output_tokens: int = 4096
+    ) -> Optional[str]:
         """Dispatch to the active LLM backend."""
         if self.llm_backend == "lmstudio":
-            return self._lmstudio_generate(prompt, temperature=temperature)
-        return self._gemini_generate(prompt, temperature=temperature)
+            return self._lmstudio_generate(prompt, temperature=temperature, max_tokens=max_output_tokens)
+        return self._gemini_generate(prompt, temperature=temperature, max_output_tokens=max_output_tokens)
 
     def _lmstudio_generate(
         self,
@@ -237,7 +239,9 @@ class UnifiedProcessor:
             print(f"⚠️ LM Studio error: {e}")
             return None
 
-    def _gemini_generate(self, prompt: str, temperature: float = 0.7) -> Optional[str]:
+    def _gemini_generate(
+        self, prompt: str, temperature: float = 0.7, max_output_tokens: int = 4096
+    ) -> Optional[str]:
         """Generate text via Gemini with retry + rate limiting.
 
         Free tier limit is 5 RPM for gemini-2.5-flash. We enforce a soft
@@ -260,7 +264,7 @@ class UnifiedProcessor:
         last_err = None
         from google.genai import types as _genai_types
         gen_config = _genai_types.GenerateContentConfig(
-            max_output_tokens=4096,
+            max_output_tokens=max_output_tokens,
             temperature=temperature,
             thinking_config=_genai_types.ThinkingConfig(thinking_budget=0),
         )

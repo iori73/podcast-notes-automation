@@ -36,3 +36,8 @@ notion_page1.png
 notion_page1_body.png
 notion_page1_scrolled.png
 notion_snapshot.md
+
+# English audio: Kokoro TTS venv (Python 3.10–3.12)
+venv-tts/
+/venv
+/venv-tts

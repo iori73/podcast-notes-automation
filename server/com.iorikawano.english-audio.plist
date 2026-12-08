@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Spotify「Your Episodes」の日本語エピソードを英語音声にして配信する同期ジョブ。
+  3時間ごと（とログイン時）に english_audio.py sync を実行する。Mac がスリープ中なら起床後に実行される。
+
+  インストール:
+    cp server/com.iorikawano.english-audio.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.iorikawano.english-audio.plist
+
+  停止:
+    launchctl unload ~/Library/LaunchAgents/com.iorikawano.english-audio.plist
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.iorikawano.english-audio</string>
+
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/iorikawano/dev/podcast-notes-automation/venv/bin/python</string>
+		<string>-u</string>
+		<string>/Users/iorikawano/dev/podcast-notes-automation/english_audio.py</string>
+		<string>sync</string>
+	</array>
+
+	<key>WorkingDirectory</key>
+	<string>/Users/iorikawano/dev/podcast-notes-automation</string>
+
+	<key>EnvironmentVariables</key>
+	<dict>
+		<!-- ffmpeg / ffprobe / espeak-ng を PATH から見つけられるようにする -->
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+
+	<key>StartInterval</key>
+	<integer>10800</integer>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>LowPriorityIO</key>
+	<true/>
+	<key>Nice</key>
+	<integer>10</integer>
+
+	<key>StandardOutPath</key>
+	<string>/Users/iorikawano/dev/podcast-notes-automation/logs/english_audio.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/iorikawano/dev/podcast-notes-automation/logs/english_audio.log</string>
+</dict>
+</plist>

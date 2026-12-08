@@ -25,3 +25,8 @@ openai-whisper>=20231117
 selenium>=4.15.0
 webdriver-manager>=4.0.0
 beautifulsoup4>=4.12.0
+
+# English audio (english_audio.py)
+boto3>=1.34.0      # Cloudflare R2 upload (S3 API)
+playwright>=1.45.0  # read Spotify "Your Episodes" from the web player
+pytest>=8.0

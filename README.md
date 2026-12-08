@@ -16,6 +16,7 @@
 - **📝 Claude チャプター生成**: AIによる高品質なチャプター目次・要約
 - **☁️ Notion 連携**: 自動でデータベースに登録（カバー画像含む）
 - **📱 iPhone から実行**: Spotify URL と追加の依頼をスマホから投げる（[docs/REMOTE_APP.md](docs/REMOTE_APP.md)）
+- **🇬🇧 英語版の音声**: Spotify「Your Episodes」に保存した日本語の回を、文脈を踏まえて英訳し、話者ごとの声で読み上げ、非公開の podcast フィードに配信（`english_audio.py`、[docs/ENGLISH_AUDIO.md](docs/ENGLISH_AUDIO.md)）
 
 ## ⚡ クイックスタート
 
