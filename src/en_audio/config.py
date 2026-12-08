@@ -48,6 +48,10 @@ class EnglishAudioConfig:
     voices: Dict[str, str] = field(default_factory=lambda: dict(DEFAULT_VOICES))
     tts_python: str = str(PROJECT_DIR / "venv-tts" / "bin" / "python")
     browser_profile: str = str(DATA_DIR / "browser-profile")
+    # Each finished episode is also copied here (iPhone: Files app → iCloud Drive).
+    # Set to "" in config.yaml to turn it off.
+    copy_dir: str = str(Path.home() / "Library" / "Mobile Documents" / "com~apple~CloudDocs"
+                        / "Podcasts EN")
     r2: R2Config = field(default_factory=R2Config)
     llm_backend: Optional[str] = None
 
@@ -63,7 +67,7 @@ def load() -> EnglishAudioConfig:
     cfg = EnglishAudioConfig()
     for key in ("max_per_run", "initial_backfill", "max_duration_min", "keep_items",
                 "whisper_model", "chunk_chars", "tts_python", "browser_profile",
-                "llm_backend"):
+                "llm_backend", "copy_dir"):
         if raw.get(key) is not None:
             setattr(cfg, key, raw[key])
     cfg.voices.update(raw.get("voices") or {})

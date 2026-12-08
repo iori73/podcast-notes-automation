@@ -95,6 +95,23 @@ class Publisher:
         return xml_path
 
 
+def copy_to_folder(ep: dict, mp3: Path, folder: str) -> Optional[Path]:
+    """Copy the MP3 (and its English script) into a synced folder such as iCloud
+    Drive, under a readable name. No-op when folder is empty."""
+    import re
+
+    if not folder:
+        return None
+    dest = Path(folder)
+    dest.mkdir(parents=True, exist_ok=True)
+    name = re.sub(r'[\\/:*?"<>|]', "", f"[EN] {ep.get('show_name', '')} - {ep.get('title', ep['id'])}")[:150]
+    shutil.copyfile(mp3, dest / f"{name}.mp3")
+    script = mp3.with_name("script.md")
+    if script.exists():
+        shutil.copyfile(script, dest / f"{name} (script).md")
+    return dest / f"{name}.mp3"
+
+
 def _rfc2822(iso: Optional[str]) -> str:
     try:
         dt = datetime.fromisoformat(iso) if iso else datetime.now(timezone.utc)

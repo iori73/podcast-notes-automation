@@ -27,7 +27,7 @@ for p in ("src", "src/integrations", "local_transcriber"):
 
 from en_audio import config as cfgmod  # noqa: E402
 from en_audio import library, source  # noqa: E402
-from en_audio.feed import Publisher  # noqa: E402
+from en_audio.feed import Publisher, copy_to_folder  # noqa: E402
 from en_audio.state import State, episode_dir, now_iso, run_lock  # noqa: E402
 from en_audio.translate import LLMStopped, Translator  # noqa: E402
 from en_audio.voice import voice_episode  # noqa: E402
@@ -106,6 +106,10 @@ class Runner:
                                   title=meta.get("title"), show_name=meta.get("show_name"),
                                   cover_image_url=meta.get("cover_image_url"), url=meta["url"])
                 self.publisher.publish_feed(self.state.published())
+                try:
+                    copy_to_folder(self.state.get(eid), mp3, self.cfg.copy_dir)
+                except OSError as e:
+                    print(f"   ⚠️ copy to {self.cfg.copy_dir} failed: {e}")
                 self.state.save()
                 notify("English audio ready", f"[EN] {script['title_en']}")
             else:
