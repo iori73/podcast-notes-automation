@@ -102,7 +102,7 @@ def copy_to_folder(ep: dict, mp3: Path, folder: str) -> Optional[Path]:
 
     if not folder:
         return None
-    dest = Path(folder)
+    dest = Path(folder).expanduser()
     dest.mkdir(parents=True, exist_ok=True)
     name = re.sub(r'[\\/:*?"<>|]', "", f"[EN] {ep.get('show_name', '')} - {ep.get('title', ep['id'])}")[:150]
     shutil.copyfile(mp3, dest / f"{name}.mp3")
