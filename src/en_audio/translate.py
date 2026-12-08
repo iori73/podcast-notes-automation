@@ -281,7 +281,8 @@ def name_is_grounded(name_ja: Optional[str], meta: dict, segments: List[Segment]
 def speaker_label(spk: dict) -> str:
     role = str(spk.get("role") or "").split()
     role = role[0].lower() if role else ""
-    return spk.get("name") or {"host": "Host", "guest": "Guest"}.get(role, spk["id"])
+    return spk.get("name") or {"host": "Host", "co-host": "Co-host", "cohost": "Co-host",
+                               "guest": "Guest"}.get(role.rstrip(",;"), spk["id"])
 
 
 def build_intro(brief: dict, meta: dict) -> str:
