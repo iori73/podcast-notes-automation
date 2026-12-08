@@ -79,12 +79,6 @@ def _context(p, profile_dir: str, headless: bool):
     )
 
 
-def _logged_in(page) -> bool:
-    return page.locator('[data-testid="login-button"]').count() == 0 and \
-        page.locator('[data-testid="user-widget-link"], [data-testid="user-widget-avatar"], '
-                     'button[data-testid="user-widget-link"]').count() > 0
-
-
 def login(profile_dir: str, timeout_s: int = 600) -> bool:
     """Open a visible browser on the Spotify login page; wait until logged in."""
     from playwright.sync_api import sync_playwright
@@ -94,15 +88,21 @@ def login(profile_dir: str, timeout_s: int = 600) -> bool:
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         page.goto("https://accounts.spotify.com/login?continue=" + YOUR_EPISODES_URL)
         print("ブラウザで Spotify にログインしてください（最大10分待ちます）…")
+        print("（Google / Apple でのログインは自動ブラウザでは拒否されることがあります。"
+              "その場合はメールアドレスで「コードでログイン」かパスワードを使ってください）")
         deadline = time.time() + timeout_s
         ok = False
         while time.time() < deadline:
             try:
-                if page.url.startswith("https://open.spotify.com") and _logged_in(page):
+                # sp_dc is Spotify's long-lived web session cookie: present ⇔ logged in.
+                if any(c["name"] == "sp_dc" for c in ctx.cookies("https://open.spotify.com")):
                     ok = True
+                    time.sleep(3)  # let the redirect settle so the profile is flushed
+                    break
+                if not ctx.pages:  # the user closed the window
                     break
             except Exception:
-                pass
+                break
             time.sleep(2)
         ctx.close()
         return ok
