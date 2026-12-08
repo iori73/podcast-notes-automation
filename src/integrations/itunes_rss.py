@@ -264,6 +264,7 @@ class iTunesRSSClient:
                             "audio_url": audio_url,
                             "pub_date": item_date,
                             "duration": duration_str,
+                            "description": self._item_description(item),
                             "match_score": score
                         }
             
@@ -364,6 +365,7 @@ class iTunesRSSClient:
             "podcast_name": podcast["name"],
             "podcast_id": podcast["podcast_id"],
             "feed_url": feed_url,
+            "description": episode.get("description", ""),
             "match_score": episode.get("match_score", 0)
         }
     
@@ -489,6 +491,20 @@ class iTunesRSSClient:
         
         return None
     
+    def _item_description(self, item: ET.Element) -> str:
+        """Show notes of an RSS item as plain text (longest of the usual fields)."""
+        import html as _html
+        candidates = [
+            self._get_text(item, "description"),
+            self._get_text(item, "{http://www.itunes.com/dtds/podcast-1.0.dtd}summary"),
+            self._get_text(item, "{http://purl.org/rss/1.0/modules/content/}encoded"),
+        ]
+        best = max((c for c in candidates if c), key=len, default="")
+        text = re.sub(r"<br\s*/?>|</p>", "\n", best, flags=re.I)
+        text = re.sub(r"<[^>]+>", "", text)
+        text = _html.unescape(text)
+        return re.sub(r"\n{3,}", "\n\n", text).strip()
+
     def _get_text(self, element: ET.Element, tag: str) -> Optional[str]:
         """Safely get text content of a child element."""
         child = element.find(tag)

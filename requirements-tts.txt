@@ -1,0 +1,7 @@
+# Kokoro TTS for english_audio.py — install into a separate venv (Kokoro needs Python 3.10–3.12):
+#   brew install espeak-ng
+#   /opt/homebrew/opt/python@3.10/bin/python3.10 -m venv venv-tts
+#   venv-tts/bin/pip install -r requirements-tts.txt
+kokoro>=0.9.4
+soundfile>=0.12
+misaki[en]>=0.9.4
