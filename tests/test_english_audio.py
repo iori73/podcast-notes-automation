@@ -144,3 +144,24 @@ def test_hallucinated_line_start_name_is_not_grounded():
     assert name_is_grounded("秋葉", meta, segs)
     assert name_is_grounded("秋葉 拓哉", meta, segs)
     assert not name_is_grounded(None, meta, segs)
+
+
+def test_queue_command_adds_in_order_and_skips_done(tmp_path, monkeypatch):
+    import contextlib
+    import importlib
+    import types
+    s = State(tmp_path / "state.json")
+    s.upsert("done1", status="published")
+    s.save()
+    ea = importlib.import_module("english_audio")
+    monkeypatch.setattr(ea, "State", lambda: State(tmp_path / "state.json"))
+    monkeypatch.setattr(ea, "run_lock", contextlib.nullcontext)
+    args = types.SimpleNamespace(urls=[
+        "https://open.spotify.com/episode/aaa?si=x",
+        "https://open.spotify.com/episode/done1",
+        "https://open.spotify.com/episode/bbb",
+    ])
+    assert ea.cmd_queue(args, None) == 0
+    st = State(tmp_path / "state.json")
+    assert [e["id"] for e in st.work_queue()] == ["aaa", "bbb"]
+    assert st.get("done1")["status"] == "published"
