@@ -179,6 +179,39 @@ def _drain(state, cfg, limit, publish=True):
     return 0
 
 
+def cmd_queue(args, cfg):
+    """Add episodes to the work queue by URL (no Spotify login needed). They are
+    processed oldest-first by `drain` (or by `sync`) in the order given."""
+    with run_lock():
+        state = State()
+        added = 0
+        for url in args.urls:
+            eid = url.split("/episode/")[-1].split("?")[0]
+            ep = state.get(eid)
+            if ep and ep.get("status") in ("published", "pending", "transcribed",
+                                           "translated", "voiced"):
+                print(f"   = already {ep['status']}: {eid}")
+                continue
+            state.upsert(eid, url=f"https://open.spotify.com/episode/{eid}", status="pending",
+                         attempts=0, retryable=False, error=None)
+            added += 1
+        state.save()
+        print(f"Queued {added} episode(s). Queue length: {len(state.work_queue())}")
+        return 0
+
+
+def cmd_drain(args, cfg):
+    """Process the queue until the per-run limit or the Gemini quota stops us;
+    unfinished work resumes on the next run."""
+    with run_lock():
+        state = State()
+        todo = state.work_queue()
+        print(f"📋 Queue: {len(todo)} episode(s)")
+        if not todo:
+            return 0
+        return _drain(state, cfg, limit=args.limit or cfg.max_per_run)
+
+
 def cmd_process(args, cfg):
     with run_lock():
         state = State()
@@ -256,6 +289,10 @@ def main():
     p.add_argument("--no-publish", action="store_true")
     p.add_argument("--retranslate", action="store_true",
                    help="redo translation + voice (old ones are moved to previous/)")
+    q = sub.add_parser("queue", help="add episode URLs to the queue")
+    q.add_argument("urls", nargs="+")
+    d = sub.add_parser("drain", help="process the queue (no Spotify login needed)")
+    d.add_argument("--limit", type=int, help="max episodes this run")
     st = sub.add_parser("status")
     st.add_argument("--all", action="store_true")
     sub.add_parser("republish")
@@ -267,6 +304,7 @@ def main():
         print("✅ Logged in" if ok else "❌ Login not detected")
         return 0 if ok else 1
     return {"sync": cmd_sync, "process": cmd_process, "status": cmd_status,
+            "queue": cmd_queue, "drain": cmd_drain,
             "republish": cmd_republish}[args.cmd](args, cfg)
 
 
