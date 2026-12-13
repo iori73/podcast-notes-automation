@@ -40,7 +40,7 @@ Spotify の「Your Episodes」に保存した**日本語**のエピソードを�
 R2 の設定より前に処理した回は `data/english_audio/public/` にあり、`english_audio.py republish` でまとめて上げられる。
 
 ## シリーズをまとめて処理する（Spotify ログイン不要）
-1. `venv/bin/python english_audio.py queue <Spotify URL> <URL> ...` — 渡した順に順番待ちへ入る
+1. `venv/bin/python english_audio.py queue --series "シリーズ名" <Spotify URL> <URL> ...` — 渡した順に順番待ちへ入る。`--series` を付けると、コピー先（`copy_dir`）の中に「シリーズ名」のフォルダができ、ファイル名の頭に 01, 02… と回の順番が付く（1シリーズ1フォルダ）。単発の回は `copy_dir` の直下
 2. `server/com.iorikawano.english-audio-drain.plist` を `~/Library/LaunchAgents/` に入れて load — 毎日 17:30（Gemini 無料枠が戻った直後）に `drain` が動く
 3. 1回に最大 `max_per_run` 本。枠が尽きたらそこで止まり、翌日に続きから再開する（翻訳はチャンクごとに保存済み）
 
