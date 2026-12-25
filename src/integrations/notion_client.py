@@ -5,6 +5,7 @@ Notion APIクライアント
 """
 
 import requests
+from datetime import datetime
 from pathlib import Path
 from utils import load_config
 from typing import Optional, Dict, Any
@@ -655,6 +656,13 @@ class NotionClient:
                         "name": category
                     }
                 }
+
+            # 追加日。Created time は DB を写すと写した日に変わるので、別に残す
+            properties["追加日"] = {
+                "date": {
+                    "start": datetime.now().astimezone().isoformat(timespec="seconds")
+                }
+            }
 
             # カバー画像を設定（存在する場合）
             cover = None
