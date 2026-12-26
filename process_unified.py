@@ -268,7 +268,11 @@ class UnifiedProcessor:
             temperature=temperature,
             thinking_config=_genai_types.ThinkingConfig(thinking_budget=0),
             safety_settings=[
-                _genai_types.SafetySetting(category=c, threshold="BLOCK_ONLY_HIGH")
+                # GEMINI_SAFETY_THRESHOLD=OFF for a one-off rerun of an educational episode
+                # the default filter refused (e.g. a history-of-sexuality series).
+                _genai_types.SafetySetting(
+                    category=c,
+                    threshold=__import__("os").environ.get("GEMINI_SAFETY_THRESHOLD", "BLOCK_ONLY_HIGH"))
                 for c in ("HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH",
                           "HARM_CATEGORY_SEXUALLY_EXPLICIT", "HARM_CATEGORY_DANGEROUS_CONTENT")
             ],
