@@ -68,3 +68,7 @@ R2 の設定より前に処理した回は `data/english_audio/public/` にあ�
 - 個人で聞く用途だけ。他人の番組の翻訳なので、フィードの URL は共有しない。
 - 話者の交代は推測なので、声の切り替わりがずれることがある。
 - 自動の巡回は、このフィードに限った例外（Notion の要約は今まで通り、URL を渡された回だけ）。
+
+## Gemini に翻訳を断られた回（failed:blocked）
+教養番組なのに安全フィルタで止まった回は、その回だけフィルタを外して処理し直す:
+`GEMINI_SAFETY_THRESHOLD=OFF venv/bin/python english_audio.py process <Spotify URL>`（2026-12-26、COTEN 性の歴史編【26-10】で使用）
