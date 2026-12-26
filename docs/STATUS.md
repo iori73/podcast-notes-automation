@@ -42,3 +42,20 @@
 - Spotify Web API はこのアプリでは 403（アプリ所有者の Premium が必要）。一覧は Playwright の専用プロフィールで読む。
 - fukabori.fm #143 で通し確認済み（ローカルのフィードまで）。未確認: ログイン後の一覧の読み取り、R2 へのアップロード、iPhone での購読。
 - Whisper が行頭に付ける偽の話者名（例: 大平）は、番組ノートや発言に根拠がなければ捨てる。
+
+### ⏸️ 停止中（2026-12-26、河野の判断: 個人タスクの中で最優先ではないため）
+**できたこと**: 英語音声 43 本を Google Drive「マイドライブ › Podcasts EN」に保存（1シリーズ1フォルダ、ファイル名に 01, 02… の順番）。
+- たべものラジオ 豆腐（s15, #107〜#125）19/19、たべものラジオ お茶（s3, #13〜#22）10/10、COTEN RADIO 性の歴史（26-1〜26-13）13/13、単発 fukabori.fm #143。
+- 置き場は Google Drive（`config.yaml` の `english_audio.copy_dir`）。iCloud は容量いっぱい、Cloudflare R2 は未設定のまま。
+
+**止めたもの**: 毎日 17:30 の自動処理 `com.iorikawano.english-audio-drain` を `launchctl unload` 済み（plist は ~/Library/LaunchAgents に残してあり、worktree のパスを指している）。順番待ちは空。3時間ごとの Spotify 保存回の取得（`com.iorikawano.english-audio`）は最初から未ロード。
+
+**コード**: PR #14 は squash マージ済みだが、12/11 以降の変更（queue/drain・`--series`・Gemini に断られた回の扱い・`GEMINI_SAFETY_THRESHOLD`）は PR #16（ブランチ `english-audio-series`）に未マージで残っている。作業用 worktree は `.claude/worktrees/english-audio`。
+
+**再開するときの手順**
+1. PR #16 をマージする
+2. `server/com.iorikawano.english-audio-drain.plist` を（main のパスのまま）~/Library/LaunchAgents にコピーし、`launchctl load` する
+3. シリーズを頼まれたら `english_audio.py queue --series "<名前>" <URL…>`（URL は聞く順。zsh では変数展開で分割されないので注意）→ `status --all` で確認
+4. 任意: Spotify ログイン（`english_audio.py login`、メール＋コード）で保存回の自動取得、R2 で Podcast アプリ購読
+
+**未解決の小さな問題**: たべものラジオのホスト名が台本の中で「Mutaro」になる箇所がある（Whisper の聞き違い）。ログイン後の Your Episodes 一覧の読み取りは未検証。
