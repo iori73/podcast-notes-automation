@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  英語音声の順番待ち（english_audio.py queue で入れた回）を、毎日 17:30 に処理する。
+  Gemini の無料枠は太平洋時間 0 時（日本時間 17:00、夏時間は 16:00）に戻るので、その直後。
+  枠が尽きたら途中で止まり、翌日の同じ時刻に続きから再開する。Spotify へのログインは不要。
+  Mac がスリープ中だった場合は、起きたときに1回実行される。
+
+  インストール:
+    cp server/com.iorikawano.english-audio-drain.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.iorikawano.english-audio-drain.plist
+  停止:
+    launchctl unload ~/Library/LaunchAgents/com.iorikawano.english-audio-drain.plist
+
+  PR #14 のマージ前は、パスを worktree（.claude/worktrees/english-audio）に書き換えて入れる。
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.iorikawano.english-audio-drain</string>
+
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/iorikawano/dev/podcast-notes-automation/venv/bin/python</string>
+		<string>-u</string>
+		<string>/Users/iorikawano/dev/podcast-notes-automation/english_audio.py</string>
+		<string>drain</string>
+	</array>
+
+	<key>WorkingDirectory</key>
+	<string>/Users/iorikawano/dev/podcast-notes-automation</string>
+
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+
+	<key>StartCalendarInterval</key>
+	<dict>
+		<key>Hour</key>
+		<integer>17</integer>
+		<key>Minute</key>
+		<integer>30</integer>
+	</dict>
+	<key>LowPriorityIO</key>
+	<true/>
+	<key>Nice</key>
+	<integer>10</integer>
+
+	<key>StandardOutPath</key>
+	<string>/Users/iorikawano/dev/podcast-notes-automation/logs/english_audio_drain.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/iorikawano/dev/podcast-notes-automation/logs/english_audio_drain.log</string>
+</dict>
+</plist>

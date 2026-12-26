@@ -267,7 +267,17 @@ class UnifiedProcessor:
             max_output_tokens=max_output_tokens,
             temperature=temperature,
             thinking_config=_genai_types.ThinkingConfig(thinking_budget=0),
+            safety_settings=[
+                # GEMINI_SAFETY_THRESHOLD=OFF for a one-off rerun of an educational episode
+                # the default filter refused (e.g. a history-of-sexuality series).
+                _genai_types.SafetySetting(
+                    category=c,
+                    threshold=__import__("os").environ.get("GEMINI_SAFETY_THRESHOLD", "BLOCK_ONLY_HIGH"))
+                for c in ("HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH",
+                          "HARM_CATEGORY_SEXUALLY_EXPLICIT", "HARM_CATEGORY_DANGEROUS_CONTENT")
+            ],
         )
+        self.last_block_reason = None
 
         for attempt in range(1, max_attempts + 1):
             try:
@@ -283,6 +293,14 @@ class UnifiedProcessor:
                 candidates = getattr(resp, "candidates", None)
                 if candidates:
                     reason = getattr(candidates[0], "finish_reason", None)
+                feedback = getattr(resp, "prompt_feedback", None)
+                if reason is None and feedback is not None:
+                    reason = getattr(feedback, "block_reason", None)
+                if any(k in str(reason) for k in ("SAFETY", "PROHIBITED", "BLOCKLIST")):
+                    # A content refusal won't change on retry; retrying only spends quota.
+                    print(f"⚠️ Gemini refused the request (reason={reason})")
+                    self.last_block_reason = str(reason)
+                    return None
                 if attempt < max_attempts:
                     print(f"⏳ Gemini returned empty response (finish_reason={reason}, attempt {attempt}/{max_attempts}), retrying in {delay:.0f}s...")
                     _time.sleep(delay)

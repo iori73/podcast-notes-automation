@@ -144,3 +144,62 @@ def test_hallucinated_line_start_name_is_not_grounded():
     assert name_is_grounded("秋葉", meta, segs)
     assert name_is_grounded("秋葉 拓哉", meta, segs)
     assert not name_is_grounded(None, meta, segs)
+
+
+def test_queue_command_adds_in_order_and_skips_done(tmp_path, monkeypatch):
+    import contextlib
+    import importlib
+    import types
+    s = State(tmp_path / "state.json")
+    s.upsert("done1", status="published")
+    s.save()
+    ea = importlib.import_module("english_audio")
+    monkeypatch.setattr(ea, "State", lambda: State(tmp_path / "state.json"))
+    monkeypatch.setattr(ea, "run_lock", contextlib.nullcontext)
+    args = types.SimpleNamespace(urls=[
+        "https://open.spotify.com/episode/aaa?si=x",
+        "https://open.spotify.com/episode/done1",
+        "https://open.spotify.com/episode/bbb",
+    ])
+    assert ea.cmd_queue(args, None) == 0
+    st = State(tmp_path / "state.json")
+    assert [e["id"] for e in st.work_queue()] == ["aaa", "bbb"]
+    assert st.get("done1")["status"] == "published"
+
+
+def test_series_files_go_in_one_numbered_folder(tmp_path):
+    mp3 = tmp_path / "english.mp3"
+    mp3.write_bytes(b"x")
+    (tmp_path / "script.md").write_text("s")
+    ep = {"id": "e", "show_name": "COTEN", "title": "【26-10】Ten", "series": "COTEN 性の歴史",
+          "series_index": 10}
+    out = feedmod.copy_to_folder(ep, mp3, str(tmp_path / "drive"))
+    assert out == tmp_path / "drive" / "COTEN 性の歴史" / "10 [EN] COTEN - 【26-10】Ten.mp3"
+    assert (out.parent / "10 [EN] COTEN - 【26-10】Ten (script).md").exists()
+    loose = feedmod.copy_to_folder({"id": "x", "show_name": "S", "title": "T"}, mp3,
+                                   str(tmp_path / "drive"))
+    assert loose == tmp_path / "drive" / "[EN] S - T.mp3"
+
+
+def test_queue_series_numbers_continue(tmp_path, monkeypatch):
+    import contextlib
+    import importlib
+    import types
+    ea = importlib.import_module("english_audio")
+    monkeypatch.setattr(ea, "State", lambda: State(tmp_path / "state.json"))
+    monkeypatch.setattr(ea, "run_lock", contextlib.nullcontext)
+    ea.cmd_queue(types.SimpleNamespace(urls=["/episode/a", "/episode/b"], series="S"), None)
+    ea.cmd_queue(types.SimpleNamespace(urls=["/episode/c"], series="S"), None)
+    st = State(tmp_path / "state.json")
+    assert [st.get(i)["series_index"] for i in "abc"] == [1, 2, 3]
+
+
+def test_content_block_is_per_episode_not_a_quota_stop():
+    import importlib
+    ea = importlib.import_module("english_audio")
+    from en_audio.translate import ContentBlocked
+    r = ea.Runner.__new__(ea.Runner)
+    r._llm = type("L", (), {"last_block_reason": "SAFETY",
+                            "_llm_generate": lambda self, *a, **k: None})()
+    with pytest.raises(ContentBlocked):
+        r.generate("p", 10)

@@ -28,6 +28,10 @@ class LLMStopped(RuntimeError):
     """The LLM returned nothing (quota exhausted / backend down). Resume later."""
 
 
+class ContentBlocked(RuntimeError):
+    """The LLM's safety filter refused this episode's text. Skip it, keep the queue moving."""
+
+
 # ---------------------------------------------------------------- chunking
 
 def chunk_segments(segments: List[Segment], max_chars: int) -> List[List[Segment]]:

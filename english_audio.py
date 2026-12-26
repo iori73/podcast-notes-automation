@@ -29,7 +29,7 @@ from en_audio import config as cfgmod  # noqa: E402
 from en_audio import library, source  # noqa: E402
 from en_audio.feed import Publisher, copy_to_folder  # noqa: E402
 from en_audio.state import State, episode_dir, now_iso, run_lock  # noqa: E402
-from en_audio.translate import LLMStopped, Translator  # noqa: E402
+from en_audio.translate import ContentBlocked, LLMStopped, Translator  # noqa: E402
 from en_audio.voice import voice_episode  # noqa: E402
 
 
@@ -60,7 +60,10 @@ class Runner:
             self._llm = UnifiedProcessor(llm_backend=self.cfg.llm_backend)
             if not self._llm._llm_available():
                 raise LLMStopped("no LLM backend available (Gemini quota or LM Studio down)")
-        return self._llm._llm_generate(prompt, temperature=0.4, max_output_tokens=max_tokens)
+        out = self._llm._llm_generate(prompt, temperature=0.4, max_output_tokens=max_tokens)
+        if not out and getattr(self._llm, "last_block_reason", None):
+            raise ContentBlocked(f"Gemini safety filter: {self._llm.last_block_reason}")
+        return out
 
     def process(self, ep: dict) -> bool:
         """Advance one episode as far as possible. Returns False if the LLM stopped
@@ -121,6 +124,9 @@ class Runner:
             return False
         except source.NoAudio as e:
             self._fail(eid, "no_audio", str(e), notify_user=True)
+        except ContentBlocked as e:
+            print(f"\n🚫 {e} — skipping this episode for now.")
+            self._fail(eid, "blocked", str(e), notify_user=True)
         except Exception as e:
             traceback.print_exc()
             self._fail(eid, "error", f"{type(e).__name__}: {e}", notify_user=False)
@@ -177,6 +183,44 @@ def _drain(state, cfg, limit, publish=True):
         done += 1
     state.save()
     return 0
+
+
+def cmd_queue(args, cfg):
+    """Add episodes to the work queue by URL (no Spotify login needed). They are
+    processed oldest-first by `drain` (or by `sync`) in the order given."""
+    with run_lock():
+        state = State()
+        added = 0
+        series = getattr(args, "series", None)
+        index = sum(1 for e in state.episodes.values() if series and e.get("series") == series)
+        for url in args.urls:
+            eid = url.split("/episode/")[-1].split("?")[0]
+            ep = state.get(eid)
+            if ep and ep.get("status") in ("published", "pending", "transcribed",
+                                           "translated", "voiced"):
+                print(f"   = already {ep['status']}: {eid}")
+                continue
+            state.upsert(eid, url=f"https://open.spotify.com/episode/{eid}", status="pending",
+                         attempts=0, retryable=False, error=None)
+            if series:
+                index += 1
+                state.upsert(eid, series=series, series_index=index)
+            added += 1
+        state.save()
+        print(f"Queued {added} episode(s). Queue length: {len(state.work_queue())}")
+        return 0
+
+
+def cmd_drain(args, cfg):
+    """Process the queue until the per-run limit or the Gemini quota stops us;
+    unfinished work resumes on the next run."""
+    with run_lock():
+        state = State()
+        todo = state.work_queue()
+        print(f"📋 Queue: {len(todo)} episode(s)")
+        if not todo:
+            return 0
+        return _drain(state, cfg, limit=args.limit or cfg.max_per_run)
 
 
 def cmd_process(args, cfg):
@@ -256,6 +300,11 @@ def main():
     p.add_argument("--no-publish", action="store_true")
     p.add_argument("--retranslate", action="store_true",
                    help="redo translation + voice (old ones are moved to previous/)")
+    q = sub.add_parser("queue", help="add episode URLs to the queue")
+    q.add_argument("urls", nargs="+")
+    q.add_argument("--series", help="series name: its episodes go in one sub-folder, numbered")
+    d = sub.add_parser("drain", help="process the queue (no Spotify login needed)")
+    d.add_argument("--limit", type=int, help="max episodes this run")
     st = sub.add_parser("status")
     st.add_argument("--all", action="store_true")
     sub.add_parser("republish")
@@ -267,6 +316,7 @@ def main():
         print("✅ Logged in" if ok else "❌ Login not detected")
         return 0 if ok else 1
     return {"sync": cmd_sync, "process": cmd_process, "status": cmd_status,
+            "queue": cmd_queue, "drain": cmd_drain,
             "republish": cmd_republish}[args.cmd](args, cfg)
 
 

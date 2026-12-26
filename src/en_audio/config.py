@@ -48,10 +48,10 @@ class EnglishAudioConfig:
     voices: Dict[str, str] = field(default_factory=lambda: dict(DEFAULT_VOICES))
     tts_python: str = str(PROJECT_DIR / "venv-tts" / "bin" / "python")
     browser_profile: str = str(DATA_DIR / "browser-profile")
-    # Each finished episode is also copied here (iPhone: Files app → iCloud Drive).
-    # Set to "" in config.yaml to turn it off.
-    copy_dir: str = str(Path.home() / "Library" / "Mobile Documents" / "com~apple~CloudDocs"
-                        / "Podcasts EN")
+    # Optional: also copy each finished episode into a synced folder, e.g.
+    # "~/Library/Mobile Documents/com~apple~CloudDocs/Podcasts EN" (iCloud Drive).
+    # Off by default: iCloud storage was full on 2026-12-08, so copies never synced.
+    copy_dir: str = ""
     r2: R2Config = field(default_factory=R2Config)
     llm_backend: Optional[str] = None
 

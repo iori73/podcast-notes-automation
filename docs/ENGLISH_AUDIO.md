@@ -39,6 +39,13 @@ Spotify の「Your Episodes」に保存した**日本語**のエピソードを�
 
 R2 の設定より前に処理した回は `data/english_audio/public/` にあり、`english_audio.py republish` でまとめて上げられる。
 
+## シリーズをまとめて処理する（Spotify ログイン不要）
+1. `venv/bin/python english_audio.py queue --series "シリーズ名" <Spotify URL> <URL> ...` — 渡した順に順番待ちへ入る。`--series` を付けると、コピー先（`copy_dir`）の中に「シリーズ名」のフォルダができ、ファイル名の頭に 01, 02… と回の順番が付く（1シリーズ1フォルダ）。単発の回は `copy_dir` の直下
+2. `server/com.iorikawano.english-audio-drain.plist` を `~/Library/LaunchAgents/` に入れて load — 毎日 17:30（Gemini 無料枠が戻った直後）に `drain` が動く
+3. 1回に最大 `max_per_run` 本。枠が尽きたらそこで止まり、翌日に続きから再開する（翻訳はチャンクごとに保存済み）
+
+手で1本だけ進めるとき: `venv/bin/python english_audio.py drain --limit 1`
+
 ## 日々の確認
 - `venv/bin/python english_audio.py status` — 各回の状態と Feed URL
 - 通知: 新しい回の公開、音声が見つからない、ログインが切れた、のとき Mac に通知が出る
@@ -61,3 +68,7 @@ R2 の設定より前に処理した回は `data/english_audio/public/` にあ�
 - 個人で聞く用途だけ。他人の番組の翻訳なので、フィードの URL は共有しない。
 - 話者の交代は推測なので、声の切り替わりがずれることがある。
 - 自動の巡回は、このフィードに限った例外（Notion の要約は今まで通り、URL を渡された回だけ）。
+
+## Gemini に翻訳を断られた回（failed:blocked）
+教養番組なのに安全フィルタで止まった回は、その回だけフィルタを外して処理し直す:
+`GEMINI_SAFETY_THRESHOLD=OFF venv/bin/python english_audio.py process <Spotify URL>`（2026-12-26、COTEN 性の歴史編【26-10】で使用）

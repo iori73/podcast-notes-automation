@@ -95,16 +95,31 @@ class Publisher:
         return xml_path
 
 
+def safe_name(text: str) -> str:
+    import re
+
+    return re.sub(r'[\\/:*?"<>|]', "", text).strip()[:150]
+
+
+def copy_name(ep: dict) -> str:
+    """Readable file name; series episodes get a zero-padded order prefix so they
+    sort in listening order (【26-10】 would otherwise sort before 【26-2】)."""
+    name = safe_name(f"[EN] {ep.get('show_name', '')} - {ep.get('title', ep['id'])}")
+    if ep.get("series_index"):
+        name = f"{int(ep['series_index']):02d} {name}"
+    return name
+
+
 def copy_to_folder(ep: dict, mp3: Path, folder: str) -> Optional[Path]:
     """Copy the MP3 (and its English script) into a synced folder such as iCloud
     Drive, under a readable name. No-op when folder is empty."""
-    import re
-
     if not folder:
         return None
-    dest = Path(folder)
+    dest = Path(folder).expanduser()
+    if ep.get("series"):  # one folder per series, episodes numbered in series order
+        dest = dest / safe_name(ep["series"])
     dest.mkdir(parents=True, exist_ok=True)
-    name = re.sub(r'[\\/:*?"<>|]', "", f"[EN] {ep.get('show_name', '')} - {ep.get('title', ep['id'])}")[:150]
+    name = copy_name(ep)
     shutil.copyfile(mp3, dest / f"{name}.mp3")
     script = mp3.with_name("script.md")
     if script.exists():
